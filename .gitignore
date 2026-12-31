@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# RTvenT's local
+/AGENTS.md
+/TAXI_PROJECT_PLAN.html
+/TAXI_PROJECT_GUIDE.html
