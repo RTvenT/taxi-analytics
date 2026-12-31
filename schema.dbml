@@ -1,0 +1,63 @@
+// В ClickHouse перенести проверку trips.rating и объявить start_time и end_time как Nullable.
+
+Table drivers {
+    id UInt64 [primary key]
+    first_name string [not null]
+    last_name string [not null]
+    register_date date [not null]
+}
+
+Table zones {
+    id UInt64 [primary key]
+    title string [not null]
+    city string [not null]
+}
+
+Table end_reasons {
+    id UInt64 [primary key]
+    title string [not null]
+}
+
+Table trips {
+    id UInt64 [primary key]
+    pickup_zone_id UInt64 [not null]
+    dropoff_zone_id UInt64 [not null, note: 'Запланированный район высадки']
+    driver_id UInt64 [not null]
+    distance_m UInt64 [not null]
+    end_reason_id UInt64 [not null]
+    fare_rub decimal(10, 2) [not null]
+    rating UInt8 [null, check: `rating IS NULL OR rating BETWEEN 1 AND 5`]
+    class string [not null]
+    start_time "DateTime('UTC')" [null, note: 'Фактическое начало, NULL при отмене до старта']
+    end_time "DateTime('UTC')" [null, note: 'Момент завершения или отмены в пути, NULL при отмене до старта']
+
+    Note: 'Одна строка на завершённый или отменённый заказ с назначенным водителем'
+}
+
+Ref trips_drivers: trips.driver_id > drivers.id // many-to-one
+Ref trips_dropoff_zones: trips.dropoff_zone_id > zones.id // many-to-one
+Ref trips_pickup_zones: trips.pickup_zone_id > zones.id // many-to-one
+Ref trips_end_reasons: trips.end_reason_id > end_reasons.id // many-to-one
+
+Records drivers(id, first_name, last_name, register_date) {
+    101, 'Анна', 'Соколова', '2025-06-12'
+}
+
+Records zones(id, title, city) {
+    201, 'Центр', 'Владивосток'
+    202, 'Вторая Речка', 'Владивосток'
+}
+
+Records end_reasons(id, title) {
+    1, 'Поездка завершена'
+    2, 'Отмена водителем'
+    3, 'Отмена пассажиром'
+}
+
+Records trips(id, pickup_zone_id, dropoff_zone_id, driver_id, distance_m, end_reason_id, fare_rub, rating, class, start_time, end_time) {
+    1001, 201, 202, 101, 7600, 1, 520.50, 5, 'Эконом', '2027-01-01 02:10:00', '2027-01-01 02:29:00'
+    1002, 202, 201, 101, 3100, 2, 0.00, null, 'Эконом', '2027-01-01 03:00:00', '2027-01-01 03:08:00'
+    1003, 201, 202, 101, 4200, 3, 290.00, null, 'Эконом', '2027-01-01 04:15:00', '2027-01-01 04:25:00'
+    1004, 202, 201, 101, 0, 2, 0.00, null, 'Эконом', null, null
+    1005, 201, 202, 101, 0, 3, 0.00, null, 'Эконом', null, null
+}
